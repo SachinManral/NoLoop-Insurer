@@ -1,77 +1,155 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap');
+
 /* Tailwind v4 */
 @import "tailwindcss";
+/* Scan the shared @noloop/ui package for class names */
+@source "../node_modules/@noloop/ui/src";
 
+/* Hellobot Design Tokens & Color System */
 @theme {
-  --color-sky-50: #eef7f7;
-  --color-sky-100: #dcedee;
-  --color-sky-200: #c7e2e3;
-  --color-sky-300: #8fc6c8;
-  --color-sky-400: #4da6aa;
-  --color-sky-500: #2a8a8f;
-  --color-sky-600: #137176;
-  --color-sky-700: #0e5e63;
-  --color-sky-800: #0a3e42;
-  --color-sky-900: #06292c;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  --color-teal-50: #eef2f8;
-  --color-teal-100: #dee6f0;
-  --color-teal-200: #c3d2e4;
-  --color-teal-300: #9db0c7;
-  --color-teal-400: #6e89ab;
-  --color-teal-500: #355377;
-  --color-teal-600: #274363;
-  --color-teal-700: #18365b;
-  --color-teal-800: #102744;
-  --color-teal-900: #0a1a2f;
-
-  --color-slate-50: #f5efe5;
-  --color-slate-100: #ece4d4;
-  --color-slate-200: #e7e0d3;
-  --color-slate-300: #dcd1bc;
-  --color-slate-400: #94a0a8;
-  --color-slate-500: #5a656d;
-  --color-slate-600: #5a656d;
-  --color-slate-700: #2c343a;
-  --color-slate-800: #2c343a;
-  --color-slate-900: #14181b;
-
-  --color-emerald-50: #e2f1e9;
-  --color-emerald-100: #c8e4d5;
-  --color-emerald-500: #2f7d5b;
-  --color-emerald-600: #266a4d;
-
-  --color-red-50: #f8e2df;
-  --color-red-100: #f6ddd3;
-  --color-red-200: #e0a395;
-  --color-red-500: #bc5750;
-  --color-red-600: #bc5750;
-  --color-red-700: #8c3a39;
-
-  --color-amber-50: #f7ead2;
-  --color-amber-100: #f7ead2;
-  --color-amber-200: #e8c792;
-  --color-amber-500: #c9924a;
-  --color-amber-600: #c9924a;
-  --color-amber-700: #8c6428;
-  --color-amber-800: #8c6428;
-  --color-amber-900: #8c6428;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe8ff;
+  --color-brand-200: #bfd7ff;
+  --color-brand-300: #93bdff;
+  --color-brand-400: #6098ff;
+  --color-brand-500: #0084ff;
+  --color-brand-600: #195ea8;
+  --color-brand-700: #004ecc;
+  --color-brand-800: #003ea3;
+  --color-brand-900: #052668;
 }
 
 :root {
-  --font: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-primary: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-primary: #0084ff;
+  --color-primary-hover: #195ea8;
+  --color-heading: #1a202c;
+  --color-subtitle: #718096;
+  --color-bg-canvas: #f8faff;
+  --color-bg-surface: #ffffff;
+  --color-border: #e2e8f0;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
-}
-
-body {
-  font-family: var(--font);
-  -webkit-font-smoothing: antialiased;
-  background: #fbf8f3;
-  color: #14181b;
 }
 
 html {
   scroll-behavior: smooth;
+  font-family: var(--font-primary);
+}
+
+body {
+  font-family: var(--font-primary);
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-heading);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.glass-header {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.hellobot-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 16px -4px rgba(0, 132, 255, 0.04);
+  transition: all 0.2s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.hellobot-card:hover {
+  border-color: #bfd7ff;
+  box-shadow: 0 8px 24px -4px rgba(0, 132, 255, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  transform: translateY(-2px);
+}
+
+.hellobot-btn-primary {
+  cursor: pointer;
+  background-color: #0084ff;
+  color: #ffffff;
+  border: 1px solid #0084ff;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: all 0.2s cubic-bezier(0.215, 0.61, 0.355, 1);
+  box-shadow: 0 4px 12px rgba(0, 132, 255, 0.25);
+}
+
+.hellobot-btn-primary:hover {
+  background-color: #195ea8;
+  border-color: #61a5ee;
+  transform: scale(1.02);
+  box-shadow: 0 6px 16px rgba(0, 132, 255, 0.35);
+}
+
+.hellobot-btn-secondary {
+  cursor: pointer;
+  background-color: #ffffff;
+  color: #1a202c;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease-in-out;
+}
+
+.hellobot-btn-secondary:hover {
+  background-color: #f8fafb;
+  border-color: #cbd5e1;
+  transform: scale(1.02);
+}
+
+.hellobot-nav-pill {
+  border-radius: 9999px;
+  transition: all 0.2s ease-in-out;
+}
+
+.hellobot-nav-pill-active {
+  color: #1a202c;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #0084ff 0%, #195ea8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -600px 0;
+  }
+  100% {
+    background-position: 600px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 1200px 100%;
+  animation: shimmer 1.6s ease infinite;
+  border-radius: 8px;
 }
