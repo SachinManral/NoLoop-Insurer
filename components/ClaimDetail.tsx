@@ -7,10 +7,12 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  ArrowRight,
   Zap,
   Shield,
   ClipboardCheck,
   Search,
+  AlertTriangle,
 } from "lucide-react";
 import {
   authedGet,
@@ -24,7 +26,7 @@ import {
   StatusBadge,
   VerdictBadge,
   SeverityBadge,
-} from "./ui/dash";
+} from "@noloop/ui";
 
 interface Detail {
   id: string;
@@ -58,6 +60,15 @@ interface Detail {
   events: { id: string; type: string; message: string; createdAt: string }[];
 }
 
+const isInsurer = (r: string) =>
+  r === "INSURER_ADMIN" ||
+  r === "INSURER_ADJUDICATOR" ||
+  r === "TPA_ADMIN" ||
+  r === "TPA_REVIEWER";
+const isHospital = (r: string) =>
+  r === "HOSPITAL_ADMIN" || r === "HOSPITAL_STAFF";
+
+// Pipeline stages for progress indicator
 const PIPELINE_STAGES = [
   { key: "SUBMITTED", label: "Submitted", icon: FileText },
   { key: "VALIDATED", label: "Validated", icon: ClipboardCheck },
@@ -101,10 +112,13 @@ export default function ClaimDetail({
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // override form (insurer)
   const [ovVerdict, setOvVerdict] = useState("APPROVE");
   const [ovAmount, setOvAmount] = useState("");
   const [ovNote, setOvNote] = useState("");
   const [ovSettle, setOvSettle] = useState(false);
+  // query response (hospital)
+  const [resp, setResp] = useState("");
 
   async function load() {
     try {
@@ -149,8 +163,23 @@ export default function ClaimDetail({
     }
   }
 
+  async function doRespond() {
+    if (!resp.trim()) return;
+    setBusy(true);
+    try {
+      await authedPost(`/claims/${claimId}/respond`, { message: resp });
+      setResp("");
+      await load();
+      onChanged?.();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const fieldCls =
-    "w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100";
+    "w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100";
 
   return (
     <Modal
@@ -176,8 +205,10 @@ export default function ClaimDetail({
         <p className="text-slate-400 text-sm">{err ?? "Loading…"}</p>
       ) : (
         <div className="space-y-5">
+          {/* Pipeline progress indicator */}
           <PipelineProgress status={c.status} />
 
+          {/* Summary grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <Field label="Patient" value={`${c.patientName}, ${c.patientAge}${c.patientGender}`} />
             <Field label="Procedure" value={c.procedure} />
@@ -193,14 +224,25 @@ export default function ClaimDetail({
             />
           </div>
 
+          {/* AI decision */}
           <div className="rounded-xl border border-sky-100 bg-sky-50/50 p-4">
             <div className="flex items-center gap-2 mb-2">
               <Bot className="w-4 h-4 text-sky-600" />
-              <span className="font-bold text-slate-800 text-sm">AI Adjudication Report</span>
+              <span className="font-bold text-slate-800 text-sm">AI Adjudication</span>
               <VerdictBadge verdict={c.verdict} />
               {c.confidence != null && (
-                <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-100">
+                <span className="text-xs text-slate-500">
                   {Math.round(c.confidence * 100)}% confidence
+                </span>
+              )}
+              {c.confidence != null && c.confidence >= 0.9 && c.verdict === "APPROVE" && !c.fraudFlags.length && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">
+                  AUTO-ROUTED
+                </span>
+              )}
+              {c.confidence != null && c.confidence < 0.9 && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
+                  HUMAN REVIEW
                 </span>
               )}
               <span className="ml-auto text-xs text-slate-400 flex items-center gap-1">
@@ -225,6 +267,7 @@ export default function ClaimDetail({
             </div>
           </div>
 
+          {/* Fraud flags */}
           {c.fraudFlags.length > 0 && (
             <div>
               <p className="flex items-center gap-1.5 font-bold text-slate-800 text-sm mb-2">
@@ -248,21 +291,30 @@ export default function ClaimDetail({
             </div>
           )}
 
+          {/* Workflow timeline */}
           <div>
             <p className="font-bold text-slate-800 text-sm mb-2">Workflow Timeline</p>
             <ol className="relative border-l-2 border-slate-200 ml-2 space-y-3">
-              {c.events.map((e) => (
-                <li key={e.id} className="ml-4">
-                  <span className="absolute -left-[7px] mt-1.5 w-3 h-3 rounded-full border-2 border-white bg-teal-500" />
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-700">
-                      {e.type.replace(/_/g, " ")}
-                    </span>
-                    <span className="text-[10px] text-slate-400">{fmtDate(e.createdAt)}</span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{e.message}</p>
-                </li>
-              ))}
+              {c.events.map((e, i) => {
+                const eventColor = EVENT_COLORS[e.type] ?? "bg-slate-400";
+                return (
+                  <li key={e.id} className="ml-4">
+                    <span className={`absolute -left-[7px] mt-1.5 w-3 h-3 rounded-full border-2 border-white ${eventColor}`} />
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-slate-700">
+                        {e.type.replace(/_/g, " ")}
+                      </span>
+                      <span className="text-[10px] text-slate-400">{fmtDate(e.createdAt)}</span>
+                      {i < c.events.length - 1 && (
+                        <span className="text-[9px] text-slate-300 ml-auto">
+                          ↓ {formatDelta(new Date(c.events[i + 1].createdAt).getTime() - new Date(e.createdAt).getTime())}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">{e.message}</p>
+                  </li>
+                );
+              })}
             </ol>
           </div>
 
@@ -272,7 +324,8 @@ export default function ClaimDetail({
             </p>
           )}
 
-          {!["SETTLED", "DENIED"].includes(c.status) && (
+          {/* Actions */}
+          {isInsurer(role) && !["SETTLED", "DENIED"].includes(c.status) && (
             <div className="rounded-xl border border-slate-200 p-4 space-y-3">
               <p className="font-bold text-slate-800 text-sm">Adjudicator override</p>
               <div className="grid grid-cols-2 gap-3">
@@ -316,7 +369,7 @@ export default function ClaimDetail({
                 >
                   {busy ? "Saving…" : "Apply override"}
                 </button>
-                {c.status === "APPROVED" && (
+                {(c.status === "APPROVED") && (
                   <button
                     onClick={doSettle}
                     disabled={busy}
@@ -328,6 +381,54 @@ export default function ClaimDetail({
               </div>
             </div>
           )}
+
+          {isHospital(role) &&
+            (c.status === "QUERIED" || c.status === "RETURNED_TO_HOSPITAL") && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
+                <p className="flex items-center gap-2 font-bold text-slate-800 text-sm">
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  Query requires response
+                </p>
+                <p className="text-xs text-slate-500">
+                  The insurer has requested additional information or documents. Respond below to move the claim forward.
+                </p>
+                <textarea
+                  className={fieldCls}
+                  rows={2}
+                  placeholder="Provide the requested clarification / documents…"
+                  value={resp}
+                  onChange={(e) => setResp(e.target.value)}
+                />
+                <button
+                  onClick={doRespond}
+                  disabled={busy || !resp.trim()}
+                  className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 inline-flex items-center gap-1"
+                >
+                  Submit response <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+          {isHospital(role) &&
+            c.status === "UNDER_REVIEW" && (
+              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-2">
+                <p className="font-bold text-slate-800 text-sm">Add a note</p>
+                <textarea
+                  className={fieldCls}
+                  rows={2}
+                  placeholder="Add context or supporting information…"
+                  value={resp}
+                  onChange={(e) => setResp(e.target.value)}
+                />
+                <button
+                  onClick={doRespond}
+                  disabled={busy || !resp.trim()}
+                  className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 inline-flex items-center gap-1"
+                >
+                  Submit note <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
           {err && (
             <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{err}</p>
@@ -341,6 +442,7 @@ export default function ClaimDetail({
 function PipelineProgress({ status }: { status: string }) {
   const currentIndex = STATUS_ORDER[status] ?? 0;
   const isDenied = status === "DENIED";
+  const isQueried = status === "QUERIED" || status === "RETURNED_TO_HOSPITAL";
 
   return (
     <div className="rounded-xl border border-slate-100 bg-gradient-to-r from-slate-50 to-white p-4">
@@ -349,11 +451,13 @@ function PipelineProgress({ status }: { status: string }) {
           const StageIcon = stage.icon;
           const isComplete = i < currentIndex;
           const isCurrent = i === currentIndex;
+
           const isDeniedState = isDenied && i === 5;
 
           let dotColor = "bg-slate-200 text-slate-400";
           if (isComplete) dotColor = "bg-emerald-500 text-white";
-          if (isCurrent && !isDenied) dotColor = "bg-teal-600 text-white animate-pulse";
+          if (isCurrent && !isDenied && !isQueried) dotColor = "bg-sky-500 text-white animate-pulse";
+          if (isCurrent && isQueried) dotColor = "bg-amber-500 text-white animate-pulse";
           if (isDeniedState) dotColor = "bg-red-500 text-white";
 
           return (
@@ -365,7 +469,7 @@ function PipelineProgress({ status }: { status: string }) {
                   <StageIcon className="w-3.5 h-3.5" />
                 </div>
                 <span className={`text-[9px] font-semibold text-center leading-tight ${
-                  isComplete ? "text-emerald-600" : isCurrent ? "text-teal-700" : "text-slate-400"
+                  isComplete ? "text-emerald-600" : isCurrent ? "text-sky-700" : "text-slate-400"
                 }`}>
                   {isDeniedState ? "Denied" : stage.label}
                 </span>
@@ -379,8 +483,39 @@ function PipelineProgress({ status }: { status: string }) {
           );
         })}
       </div>
+      {isQueried && (
+        <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-amber-700 bg-amber-50 rounded-lg px-2.5 py-1.5">
+          <AlertTriangle className="w-3 h-3" />
+          Claim returned for query — awaiting hospital response before pipeline can resume.
+        </div>
+      )}
     </div>
   );
+}
+
+const EVENT_COLORS: Record<string, string> = {
+  SUBMITTED: "bg-slate-400",
+  AI_STARTED: "bg-sky-400",
+  VALIDATED: "bg-blue-500",
+  POLICY_CHECKED: "bg-violet-500",
+  FRAUD_CHECKED: "bg-orange-500",
+  FRAUD_FLAGGED: "bg-amber-500",
+  AI_DECISION: "bg-sky-500",
+  REVIEW_ASSIGNED: "bg-indigo-500",
+  AUTO_APPROVED: "bg-emerald-500",
+  OVERRIDDEN: "bg-teal-500",
+  QUERY_RAISED: "bg-amber-400",
+  RESUBMITTED: "bg-blue-400",
+  SETTLED: "bg-teal-600",
+  NOTE: "bg-slate-300",
+};
+
+function formatDelta(ms: number): string {
+  if (ms < 1000) return `${ms}ms`;
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return `${m}m ${s % 60}s`;
 }
 
 function Field({
