@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   LogOut,
@@ -12,6 +12,7 @@ import {
   Search,
   Bell,
 } from "lucide-react";
+import { getUser, clearAuth } from "../lib/api";
 
 interface PortalShellProps {
   children: React.ReactNode;
@@ -28,10 +29,43 @@ export default function PortalShell({
   footer,
 }: PortalShellProps) {
   const router = useRouter();
-  const [userName, setUserName] = useState<string>("Sachin Manral");
+  const [userName, setUserName] = useState<string>("Insurer Admin");
   const [userRole, setUserRole] = useState<string>("Admin");
-  const [email, setEmail] = useState<string>("sachin@noloop.ai");
+  const [email, setEmail] = useState<string>("claims@starhealth.in");
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const user = getUser();
+    if (user) {
+      if (user.name) setUserName(user.name.replace(/\s*\([^)]*\)/g, "").trim());
+      if (user.email) setEmail(user.email);
+      if (user.role) {
+        setUserRole(
+          user.role === "INSURER_ADMIN"
+            ? "Insurer Admin"
+            : user.role === "TPA_ADMIN"
+            ? "TPA Admin"
+            : user.role
+        );
+      }
+    }
+  }, []);
+
+  const initials = userName
+    ? userName
+        .split(" ")
+        .filter(Boolean)
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "IA";
+
+  const handleLogout = () => {
+    clearAuth();
+    setMenuOpen(false);
+    router.push("/login");
+  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFF] font-sans antialiased text-[#1A202C] flex flex-col">
@@ -98,7 +132,7 @@ export default function PortalShell({
                   </span>
                 </div>
                 <div className="w-8 h-8 rounded-full bg-[#137075] text-white flex items-center justify-center text-xs font-extrabold shadow-2xs border-2 border-white">
-                  S
+                  {initials}
                 </div>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`} />
               </button>
@@ -108,7 +142,7 @@ export default function PortalShell({
                 <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200/90 shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                   <div className="px-3.5 py-3 border-b border-slate-100 flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-[#137075] text-white flex items-center justify-center text-sm font-extrabold shadow-2xs border border-white shrink-0">
-                      S
+                      {initials}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-extrabold text-[#1A202C] truncate">{userName}</p>
@@ -136,10 +170,7 @@ export default function PortalShell({
 
                   <div className="border-t border-slate-100 pt-1">
                     <button
-                      onClick={() => {
-                        setMenuOpen(false);
-                        router.push("/login");
-                      }}
+                      onClick={handleLogout}
                       className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors text-left cursor-pointer"
                     >
                       <LogOut className="w-4 h-4 text-rose-500" />
