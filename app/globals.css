@@ -5,31 +5,56 @@
 /* Scan the shared @noloop/ui package for class names */
 @source "../node_modules/@noloop/ui/src";
 
-/* Hellobot Design Tokens & Color System */
+/* ─────────────────────────────────────────────────────────────────
+   THEME TOKENS — NoLoop Brand System (matching noloop-app & hospital)
+   ───────────────────────────────────────────────────────────────── */
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe8ff;
-  --color-brand-200: #bfd7ff;
-  --color-brand-300: #93bdff;
-  --color-brand-400: #6098ff;
-  --color-brand-500: #0084ff;
-  --color-brand-600: #195ea8;
-  --color-brand-700: #004ecc;
-  --color-brand-800: #003ea3;
-  --color-brand-900: #052668;
+  /* Semantic single colors */
+  --color-heading: #1a202c;
+  --color-muted:   #718096;
+  --color-btn:     #137075;
+  --color-hero:    #f0fafa;
+  --color-section: #f8fafb;
+  --color-tint:    #e7f4f4;
+  --color-line:    #e2e8f0;
+
+  /* Brand ramp (Solid Teal #137075) */
+  --color-brand-50:  #e7f4f4;
+  --color-brand-100: #d3eaeb;
+  --color-brand-200: #aed9da;
+  --color-brand-300: #7dc0c3;
+  --color-brand-400: #479a9f;
+  --color-brand-500: #137075;
+  --color-brand-600: #0f5a5e;
+  --color-brand-700: #0c4a4e;
+  --color-brand-800: #09393c;
+  --color-brand-900: #05282a;
+
+  /* Primary: remap sky → NoLoop teal ramp so sky-* classes pick up brand teal */
+  --color-sky-50:  #e7f4f4;
+  --color-sky-100: #d5ecec;
+  --color-sky-200: #b0dcdd;
+  --color-sky-300: #83c5c8;
+  --color-sky-400: #3d9298;
+  --color-sky-500: #137075;
+  --color-sky-600: #106065;
+  --color-sky-700: #0d5054;
+  --color-sky-800: #0a3f42;
+  --color-sky-900: #073033;
 }
 
 :root {
   --font-primary: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-primary: #0084ff;
-  --color-primary-hover: #195ea8;
+  --color-primary: #137075;
+  --color-primary-hover: #0f5a5e;
   --color-heading: #1a202c;
   --color-subtitle: #718096;
-  --color-bg-canvas: #f8faff;
+  --color-bg-canvas: #f8fafb;
   --color-bg-surface: #ffffff;
   --color-border: #e2e8f0;
+  --ease-hb: cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
 *,
@@ -76,32 +101,32 @@ body {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 16px -4px rgba(0, 132, 255, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 16px -4px rgba(19, 112, 117, 0.04);
   transition: all 0.2s cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
 .hellobot-card:hover {
-  border-color: #bfd7ff;
-  box-shadow: 0 8px 24px -4px rgba(0, 132, 255, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  border-color: #aed9da;
+  box-shadow: 0 8px 24px -4px rgba(19, 112, 117, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
   transform: translateY(-2px);
 }
 
 .hellobot-btn-primary {
   cursor: pointer;
-  background-color: #0084ff;
+  background-color: #137075;
   color: #ffffff;
-  border: 1px solid #0084ff;
+  border: 1px solid #137075;
   border-radius: 12px;
   font-weight: 600;
   transition: all 0.2s cubic-bezier(0.215, 0.61, 0.355, 1);
-  box-shadow: 0 4px 12px rgba(0, 132, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(19, 112, 117, 0.25);
 }
 
 .hellobot-btn-primary:hover {
-  background-color: #195ea8;
-  border-color: #61a5ee;
+  background-color: #0f5a5e;
+  border-color: #479a9f;
   transform: scale(1.02);
-  box-shadow: 0 6px 16px rgba(0, 132, 255, 0.35);
+  box-shadow: 0 6px 16px rgba(19, 112, 117, 0.35);
 }
 
 .hellobot-btn-secondary {
@@ -133,7 +158,7 @@ body {
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #0084ff 0%, #195ea8 100%);
+  background: linear-gradient(135deg, #137075 0%, #2A8A8F 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
