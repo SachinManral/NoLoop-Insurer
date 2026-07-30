@@ -84,7 +84,8 @@ export default function InsurerPortal() {
       setClaims(c);
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403))
-        router.replace("http://localhost:3000/login");
+        router.replace("/login");
+
       else setErr(e instanceof Error ? e.message : "Failed to load insurer portal data");
     } finally {
       setLoading(false);
