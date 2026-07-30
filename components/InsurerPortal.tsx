@@ -48,6 +48,7 @@ import {
   fmtTat,
   fmtDay,
   getUser,
+  getToken,
 } from "../lib/api";
 
 type Tab = "dashboard" | "review" | "policies" | "patients" | "team";
@@ -61,6 +62,16 @@ const INSURER_PORTAL_ROLES = [
 
 export default function InsurerPortal() {
   const router = useRouter();
+
+  // Redirect to login if user is not authenticated
+  useEffect(() => {
+    const token = getToken();
+    const user = getUser();
+    if (!token || !user) {
+      router.replace("/login");
+    }
+  }, [router]);
+
   const role = getUser()?.role ?? "INSURER_ADJUDICATOR";
   const isTpa = role.startsWith("TPA_");
   const [tab, setTab] = useState<Tab>("dashboard");
