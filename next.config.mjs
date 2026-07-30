@@ -1,13 +1,19 @@
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@noloop/ui"],
+  outputFileTracingRoot: __dirname,
   webpack: (config) => {
-    // @noloop/ui is npm-linked (file:../noloop-ui); resolve its peer deps
-    // (react, clsx, lucide-react, …) from this app's node_modules.
     config.resolve.symlinks = false;
     return config;
   },
 };
 
 export default nextConfig;
+
