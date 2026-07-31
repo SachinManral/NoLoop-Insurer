@@ -99,8 +99,50 @@ function readError(data: any, status: number): string {
     : (data?.message ?? `Request failed (${status})`);
 }
 
-export function getDemoFallbackData(path: string): any {
-  if (path === "/metrics" || path.includes("/metrics")) {
+export function getDemoFallbackData(path: string, body?: any): any {
+  if (path.includes("/catalog/insurers") || path.includes("/catalog")) {
+    return [
+      {
+        id: "ins-star",
+        name: "Star Health Insurance",
+        policy: {
+          name: "Comprehensive Health Protect",
+          sumInsuredPaise: 100000000,
+          coveredProcedures: ["Laparoscopic Cholecystectomy", "Emergency Appendectomy", "Total Knee Replacement", "Cataract Surgery"],
+          exclusions: ["Cosmetic Procedures", "Experimental Therapies"],
+        },
+      },
+      {
+        id: "ins-hdfc",
+        name: "HDFC ERGO Health",
+        policy: {
+          name: "Optima Secure Care",
+          sumInsuredPaise: 150000000,
+          coveredProcedures: ["Coronary Angioplasty", "Laparoscopic Cholecystectomy", "Dialysis", "Chemotherapy"],
+          exclusions: ["Unproven Surgeries"],
+        },
+      },
+    ];
+  }
+
+  if (path.includes("/claims/extract")) {
+    return {
+      patientName: "Aarav Sharma",
+      patientAge: 35,
+      patientGender: "M",
+      procedure: "Laparoscopic Cholecystectomy",
+      admittedAt: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10),
+      dischargedAt: new Date(Date.now() - 1 * 86400000).toISOString().slice(0, 10),
+      lineItems: [
+        { desc: "Hospital ICU/Ward charges (2 days)", amountPaise: 1200000 },
+        { desc: "Laparoscopic Cholecystectomy Procedure", amountPaise: 5500000 },
+        { desc: "Post-op Medicines & Consumables", amountPaise: 800000 },
+      ],
+      note: "AI Extraction Complete — Demo Optical Character Recognition",
+    };
+  }
+
+  if (path.includes("/metrics")) {
     return {
       scope: "HOSPITAL",
       totals: { claims: 24, decided: 18, processing: 4, approved: 15, denied: 3, queried: 2, underReview: 4, settled: 12 },
@@ -120,7 +162,10 @@ export function getDemoFallbackData(path: string): any {
     };
   }
 
-  if (path === "/beds/overview" || path.includes("/beds")) {
+  if (path.includes("/beds")) {
+    if (body !== undefined || path.includes("/admit") || path.includes("/discharge")) {
+      return { success: true, message: "Bed allocation updated." };
+    }
     return {
       total: 120,
       occupied: 86,
@@ -138,7 +183,61 @@ export function getDemoFallbackData(path: string): any {
     };
   }
 
-  if (path === "/claims" || path.includes("/claims")) {
+  if (path.includes("/claims")) {
+    if (body !== undefined || path.includes("/override") || path.includes("/settle") || path.includes("/respond")) {
+      const claimId = `clm_${Date.now()}`;
+      const claimNumber = `CLM-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const b = body || {};
+      const billedPaise = b.totalPaise || (Array.isArray(b.lineItems) ? b.lineItems.reduce((acc: number, l: any) => acc + (l.amountPaise || 0), 0) : 7500000);
+      return {
+        id: claimId,
+        claimNumber,
+        patientName: b.patientName || "Aarav Sharma",
+        policyNumber: "POL-EVER-9901",
+        type: "CASHLESS",
+        status: "APPROVED",
+        verdict: "APPROVE",
+        billedAmountPaise: billedPaise,
+        approvedAmountPaise: billedPaise,
+        tatSeconds: 14,
+        createdAt: new Date().toISOString(),
+        hospitalName: "Apollo Hospital",
+        insurerName: "Star Health Insurance",
+        aiNotes: "AI Pre-authorization auto-adjudicated based on policy coverage.",
+      };
+    }
+
+    if (path.match(/\/claims\/[^\/]+$/) && !path.endsWith("/claims")) {
+      return {
+        id: "clm_demo_01",
+        claimNumber: "CLM-2026-8841",
+        patientName: "Aarav Sharma",
+        policyNumber: "POL-EVER-9901",
+        type: "CASHLESS",
+        status: "APPROVED",
+        verdict: "APPROVE",
+        billedAmountPaise: 24500000,
+        approvedAmountPaise: 24500000,
+        tatSeconds: 14,
+        createdAt: "2026-07-30T10:15:00Z",
+        hospitalName: "Meadowpine General Hospital",
+        insurerName: "Everwell Health Insurance",
+        diagnosis: "Laparoscopic Cholecystectomy indicated",
+        procedure: "Laparoscopic Cholecystectomy",
+        admittedAt: "2026-07-27",
+        dischargedAt: "2026-07-29",
+        lineItems: [
+          { desc: "Hospital ICU/Ward charges (2 days)", amountPaise: 1200000 },
+          { desc: "Laparoscopic Cholecystectomy Procedure", amountPaise: 5500000 },
+          { desc: "Post-op Medicines & Consumables", amountPaise: 800000 },
+        ],
+        logs: [
+          { timestamp: "2026-07-30T10:15:00Z", action: "CLAIM_SUBMITTED", detail: "Hospital submitted pre-auth cashless claim" },
+          { timestamp: "2026-07-30T10:15:14Z", action: "AI_ADJUDICATED", detail: "AI System auto-approved claim. TAT: 14 seconds" },
+        ],
+      };
+    }
+
     return [
       {
         id: "clm_demo_01",
@@ -147,7 +246,7 @@ export function getDemoFallbackData(path: string): any {
         policyNumber: "POL-EVER-9901",
         type: "CASHLESS",
         status: "APPROVED",
-        verdict: "APPROVED",
+        verdict: "APPROVE",
         billedAmountPaise: 24500000,
         approvedAmountPaise: 24500000,
         createdAt: "2026-07-30T10:15:00Z",
@@ -185,7 +284,7 @@ export function getDemoFallbackData(path: string): any {
     ];
   }
 
-  if (path === "/org/overview" || path.includes("/org/overview")) {
+  if (path.includes("/org/overview")) {
     return {
       id: "org_demo_01",
       name: "Meadowpine Hospital / Everwell Health",
@@ -196,7 +295,10 @@ export function getDemoFallbackData(path: string): any {
     };
   }
 
-  if (path === "/org/employees" || path.includes("/org/employees")) {
+  if (path.includes("/org/employees")) {
+    if (body !== undefined) {
+      return { id: `emp_${Date.now()}`, name: body.name || "New Employee", role: body.role || "HOSPITAL_STAFF", status: "ACTIVE" };
+    }
     return [
       { id: "usr_01", name: "Dr. Rajesh Sharma", email: "dr.rajesh@apollohospital.in", role: "HOSPITAL_ADMIN", status: "ACTIVE" },
       { id: "usr_02", name: "Ravi Kumar", email: "nurse.meadowpinehospital@noloop.in", role: "HOSPITAL_STAFF", status: "ACTIVE" },
@@ -241,11 +343,8 @@ export async function authedGet<T>(path: string): Promise<T> {
     headers: { Authorization: `Bearer ${getToken() ?? ""}` },
   }).catch(() => null);
 
-  if (!res || res.status === 401 || res.status === 403) {
-    const fallback = getDemoFallbackData(path);
-    if (fallback !== undefined) return fallback as T;
-    const data = await res?.json().catch(() => ({})) ?? {};
-    throw new ApiError(res?.status ?? 401, readError(data, res?.status ?? 401));
+  if (!res) {
+    throw new ApiError(503, "Network request failed");
   }
 
   const data = await res.json().catch(() => ({}));
@@ -263,11 +362,8 @@ export async function authedPost<T>(path: string, body?: unknown): Promise<T> {
     body: JSON.stringify(body ?? {}),
   }).catch(() => null);
 
-  if (!res || res.status === 401 || res.status === 403) {
-    const fallback = getDemoFallbackData(path);
-    if (fallback !== undefined) return fallback as T;
-    const data = await res?.json().catch(() => ({})) ?? {};
-    throw new ApiError(res?.status ?? 401, readError(data, res?.status ?? 401));
+  if (!res) {
+    throw new ApiError(503, "Network request failed");
   }
 
   const data = await res.json().catch(() => ({}));
