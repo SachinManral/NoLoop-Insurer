@@ -62,6 +62,7 @@ const INSURER_PORTAL_ROLES = [
 
 export default function InsurerPortal() {
   const router = useRouter();
+  const [checkingAuth, setCheckingAuth] = useState(true);
 
   // Redirect to login if user is not authenticated
   useEffect(() => {
@@ -69,6 +70,8 @@ export default function InsurerPortal() {
     const user = getUser();
     if (!token || !user) {
       router.replace("/login");
+    } else {
+      setCheckingAuth(false);
     }
   }, [router]);
 
@@ -131,6 +134,14 @@ export default function InsurerPortal() {
   ];
 
   const filtered = statusFilter ? claims.filter((c) => c.status === statusFilter) : claims;
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFA] flex items-center justify-center">
+        <div className="w-8 h-8 border-3 border-[#137075]/30 border-t-[#137075] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <PortalShell
