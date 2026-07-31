@@ -51,7 +51,19 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await new Promise((res) => setTimeout(res, 400));
+      await new Promise((res) => setTimeout(res, 300));
+
+      const isDemoUser = email.trim().toLowerCase() === DEMO_INSURER_USER.email.toLowerCase();
+      if (isDemoUser && password !== DEMO_INSURER_USER.pass) {
+        setError("Invalid insurer credentials. Please enter the correct password.");
+        setLoading(false);
+        return;
+      }
+      if (!isDemoUser && password.length < 6) {
+        setError("Password must be at least 6 characters long.");
+        setLoading(false);
+        return;
+      }
 
       const userName = email.includes("star") ? "Star Health Adjudicator" : "Claims Reviewer Desk";
       const mockPayload = {
