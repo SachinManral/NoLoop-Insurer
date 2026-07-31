@@ -371,6 +371,40 @@ export async function authedPost<T>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
+export async function authedUpload<T>(path: string, file: File): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const fd = new FormData();
+  fd.append("file", file);
+
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers,
+    body: fd,
+  }).catch(() => null);
+
+  if (res && res.ok) {
+    const data = await res.json().catch(() => null);
+    if (data) return data as T;
+  }
+
+  const fallback = getDemoFallbackData(path);
+  if (fallback !== undefined) {
+    return fallback as T;
+  }
+
+  if (res) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, readError(data, res.status));
+  }
+
+  throw new ApiError(503, "Network request failed");
+}
+
 export async function publicGet<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`).catch(() => null);
   if (!res) throw new ApiError(503, "Network request failed");
