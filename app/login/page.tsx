@@ -15,12 +15,12 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Logo } from "@noloop/ui";
-import { storeAuth } from "@/lib/api";
+import { storeAuth, postJSON, AuthResponse } from "@/lib/api";
 
 const DEMO_INSURER_USER = {
-  name: "Star Health Adjudicator",
-  email: "claims@starhealth.in",
-  pass: "claims123",
+  name: "Everwell Assurance Adjudicator",
+  email: "everwell.assurance@noloop.in",
+  pass: "Insurer@123",
 };
 
 export default function LoginPage() {
@@ -51,45 +51,16 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await new Promise((res) => setTimeout(res, 300));
-
-      const isDemoUser = email.trim().toLowerCase() === DEMO_INSURER_USER.email.toLowerCase();
-      if (isDemoUser && password !== DEMO_INSURER_USER.pass) {
-        setError("Invalid insurer credentials. Please enter the correct password.");
-        setLoading(false);
-        return;
-      }
-      if (!isDemoUser && password.length < 6) {
-        setError("Password must be at least 6 characters long.");
-        setLoading(false);
-        return;
-      }
-
-      const userName = email.includes("star") ? "Star Health Adjudicator" : "Claims Reviewer Desk";
-      const mockPayload = {
-        sub: `usr_ins_${Date.now()}`,
-        email,
-        name: userName,
-        role: "INSURER_ADMIN",
-        tenantId: "tnt_star_01",
-        iat: Math.floor(Date.now() / 1000),
-      };
-
-      const token = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${btoa(
-        JSON.stringify(mockPayload)
-      )}.mock_jwt_ins_login_sig`;
-
-      storeAuth({
-        token,
-        user: {
-          id: `usr_${Date.now()}`,
-          email,
-          name: userName,
-          role: "INSURER_ADMIN",
-          tenantId: "tnt_star_01",
-        },
+      const authRes = await postJSON<AuthResponse>("/auth/login", {
+        email: email.trim(),
+        password,
       });
-      router.push("/");
+      if (authRes && authRes.token) {
+        storeAuth(authRes);
+        router.push("/");
+        return;
+      }
+      throw new Error("Login failed: invalid token response.");
     } catch (err: any) {
       setError(err?.message || "Failed to log in.");
     } finally {
