@@ -73,36 +73,19 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await new Promise((res) => setTimeout(res, 600));
-
-      const providerEmail = `insurer.${provider.toLowerCase()}@starhealth.in`;
-      const userName = "Star Health Adjudicator";
-      const mockPayload = {
-        sub: `usr_ins_${provider.toLowerCase()}_${Date.now()}`,
-        email: providerEmail,
-        name: userName,
-        role: "INSURER_ADMIN",
-        provider,
-        iat: Math.floor(Date.now() / 1000),
-      };
-
-      const token = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${btoa(
-        JSON.stringify(mockPayload)
-      )}.mock_jwt_${provider.toLowerCase()}_sig`;
-
-      storeAuth({
-        token,
-        user: {
-          id: `usr_${Date.now()}`,
-          email: providerEmail,
-          name: userName,
-          role: "INSURER_ADMIN",
-          tenantId: "tnt_star_01",
-        },
+      const authRes = await postJSON<AuthResponse>("/auth/login", {
+        email: DEMO_INSURER_USER.email,
+        password: DEMO_INSURER_USER.pass,
       });
-      router.push("/");
-    } catch (err) {
-      setError(`Failed to authenticate with ${provider}.`);
+
+      if (authRes && authRes.token) {
+        storeAuth(authRes);
+        router.push("/");
+        return;
+      }
+      throw new Error(`Failed to initialize session with ${provider}.`);
+    } catch (err: any) {
+      setError(err?.message || `Failed to authenticate with ${provider}.`);
     } finally {
       setLoading(false);
     }
